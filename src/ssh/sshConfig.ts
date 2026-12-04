@@ -75,6 +75,7 @@ const SSH_CONFIG_PROPERTIES: Record<string, string> = {
     'proxycommand': 'ProxyCommand',
     'proxyjump': 'ProxyJump',
     'sendenv': 'SendEnv',
+    'stricthostkeychecking': 'StrictHostKeyChecking',
     'user': 'User',
     'userknownhostsfile': 'UserKnownHostsFile',
 };

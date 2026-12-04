@@ -206,3 +206,38 @@ it('refuses when a wildcard line would keep trusting the old key', async () => {
 
   vscode.window.setWarningAnswer(undefined);
 }, 60_000);
+
+it('skips the host key dialog when StrictHostKeyChecking is no', async () => {
+  // The extension policy is 'ask' (the default), but the SSH config explicitly
+  // disables host key verification — the connection must not prompt.
+  vscode.workspace.setConfiguration('verifyUnknownHosts', 'ask');
+  vscode.window.setWarningAnswer(undefined);
+
+  // Add the two directives to the user config (the system config already
+  // provides HostName/Port/User/Password for the 'test' host)
+  const userConfigPath = path.join(os.homedir(), '.ssh', 'config');
+  vol.mkdirSync(path.dirname(userConfigPath), { recursive: true });
+  vol.writeFileSync(userConfigPath, [
+    'Host test',
+    '  UserKnownHostsFile /dev/null',
+    '  StrictHostKeyChecking no',
+  ].join('\n'));
+
+  const previousKnownHosts = vol.existsSync(KNOWN_HOSTS)
+    ? vol.readFileSync(KNOWN_HOSTS, 'utf8')
+    : undefined;
+
+  const result = await resolveTestHost();
+  expect(result.host).to.eql('127.0.0.1');
+
+  // No dialog: StrictHostKeyChecking no overrides the 'ask' policy
+  expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+
+  // Nothing was recorded in the user's known hosts file
+  expect(vol.existsSync(KNOWN_HOSTS) ? vol.readFileSync(KNOWN_HOSTS, 'utf8') : undefined)
+    .to.eql(previousKnownHosts);
+
+  // Restore the user config for any subsequent tests
+  vol.rmSync(userConfigPath);
+  vscode.window.setWarningAnswer(undefined);
+}, 60_000);

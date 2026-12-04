@@ -43,6 +43,7 @@ export interface KnownHostsFilesConfig {
     UserKnownHostsFile?: string | string[];
     GlobalKnownHostsFile?: string | string[];
     HostKeyAlias?: string;
+    StrictHostKeyChecking?: string;
 }
 
 function defaultUserFiles(): string[] {

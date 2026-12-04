@@ -736,6 +736,13 @@ export class RemoteSSHResolver implements vscode.RemoteAuthorityResolver, vscode
                 // 'unknown' cannot be trusted: never auto-accept it
                 const trustStoreIncomplete = knownHosts.readFailures.length > 0;
 
+                const strictHostKeyChecking = hostConfig['StrictHostKeyChecking']?.toLowerCase();
+                if (strictHostKeyChecking === 'no' && !trustStoreIncomplete) {
+                    this.logger.info(`Accepting unknown ${keyType} host key for ${hostname} (${fingerprint}): StrictHostKeyChecking is 'no'`);
+                    await this.rememberHostKey(knownHosts.userFile, hostname, port, keyType, keyBase64, alias);
+                    return true;
+                }
+
                 if (unknownPolicy === 'accept' && !trustStoreIncomplete) {
                     await this.rememberHostKey(knownHosts.userFile, hostname, port, keyType, keyBase64, alias);
                     return true;
